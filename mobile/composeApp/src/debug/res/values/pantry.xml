@@ -1,0 +1,4 @@
+<resources>
+    <bool name="pantry_developer_connection">true</bool>
+    <string name="pantry_demo_access_token" translatable="false">pantry-local-demo-alice</string>
+</resources>

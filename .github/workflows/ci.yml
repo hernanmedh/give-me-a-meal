@@ -1,0 +1,80 @@
+name: CI
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main, master]
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - run: bash gradlew -PbackendOnly :backend:check
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: backend-reports
+          path: backend/build/reports/
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK components
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Assemble debug APK
+        run: bash gradlew :mobile:composeApp:assembleDebug :mobile:composeApp:testDebugUnitTest --max-workers=2
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-debug
+          path: mobile/composeApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-test-reports
+          path: mobile/composeApp/build/reports/tests/
+
+  ios:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Build shared iOS framework and run shared tests
+        run: |
+          if [ "$(uname -m)" = "arm64" ]; then
+            target=iosSimulatorArm64
+            taskTarget=IosSimulatorArm64
+          else
+            target=iosX64
+            taskTarget=IosX64
+          fi
+          echo "KOTLIN_IOS_TARGET=$target" >> "$GITHUB_ENV"
+          bash gradlew ":mobile:composeApp:linkDebugFramework$taskTarget" ":mobile:composeApp:${target}Test" --max-workers=2
+      - name: Build iOS host
+        run: |
+          brew install xcodegen
+          cd mobile/iosApp
+          xcodegen generate
+          xcodebuild -project GiveMeAMeal.xcodeproj -scheme GiveMeAMeal -sdk iphonesimulator -configuration Debug KOTLIN_IOS_TARGET="$KOTLIN_IOS_TARGET" CODE_SIGNING_ALLOWED=NO build
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-test-reports
+          path: mobile/composeApp/build/reports/tests/

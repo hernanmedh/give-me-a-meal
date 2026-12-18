@@ -1,0 +1,68 @@
+logging:
+  level:
+    org.springframework.ai.converter: 'OFF'
+spring:
+  ai:
+    model:
+      image: none
+      moderation: none
+      audio:
+        speech: none
+        transcription: none
+  datasource:
+    url: ${PANTRY_DATABASE_URL}
+    username: ${PANTRY_DATABASE_USER}
+    password: ${PANTRY_DATABASE_PASSWORD}
+    hikari:
+      data-source-properties:
+        options: '-c lock_timeout=5s'
+  flyway:
+    url: ${PANTRY_DATABASE_URL}
+    user: ${PANTRY_MIGRATION_USER}
+    password: ${PANTRY_MIGRATION_PASSWORD}
+    validate-on-migrate: true
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${PANTRY_JWT_ISSUER}
+          audiences:
+            - ${PANTRY_JWT_AUDIENCE}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: "!pantry-ai"
+  ai:
+    model:
+      chat: none
+      embedding: none
+
+---
+spring:
+  config:
+    activate:
+      on-profile: pantry-ai
+  http:
+    clients:
+      connect-timeout: 3s
+      read-timeout: 10s
+  ai:
+    model:
+      chat: openai
+      embedding: none
+    openai:
+      api-key: ${OPENAI_API_KEY}
+      timeout: 10s
+      max-retries: 0
+      chat:
+        model: ${PANTRY_OPENAI_MODEL:gpt-4.1-mini}
+        max-tokens: 3000
+        store: false
+    retry:
+      max-attempts: 1

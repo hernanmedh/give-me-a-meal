@@ -1,0 +1,21 @@
+name: GiveMeAMeal
+options:
+  bundleIdPrefix: com.givemeameal
+  deploymentTarget:
+    iOS: '16.0'
+targets:
+  GiveMeAMeal:
+    type: application
+    platform: iOS
+    sources: [Sources]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.givemeameal.ios
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        KOTLIN_IOS_TARGET: iosSimulatorArm64
+        FRAMEWORK_SEARCH_PATHS: '$(inherited) $(SRCROOT)/../composeApp/build/bin/$(KOTLIN_IOS_TARGET)/debugFramework'
+    dependencies:
+      - framework: '../composeApp/build/bin/${KOTLIN_IOS_TARGET}/debugFramework/ComposeApp.framework'
+        embed: true
