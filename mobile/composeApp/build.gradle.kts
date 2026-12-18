@@ -14,8 +14,8 @@ kotlin {
     }
     sourceSets {
         commonMain.dependencies {
-            implementation("org.jetbrains.compose.runtime:runtime:1.12.2")
-            implementation("org.jetbrains.compose.foundation:foundation:1.12.2")
+            implementation(compose.runtime)
+            implementation(compose.foundation)
             implementation("org.jetbrains.compose.material3:material3:1.9.0")
             implementation("io.ktor:ktor-client-core:" + providers.gradleProperty("ktorVersion").get())
             implementation("io.ktor:ktor-client-content-negotiation:" + providers.gradleProperty("ktorVersion").get())
@@ -27,7 +27,7 @@ kotlin {
             implementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
         }
         androidMain.dependencies {
-            implementation("androidx.activity:activity-compose:1.13.0")
+            implementation("androidx.activity:activity-compose:1.12.4")
             implementation("io.ktor:ktor-client-okhttp:" + providers.gradleProperty("ktorVersion").get())
         }
         iosMain.dependencies {

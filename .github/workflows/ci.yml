@@ -32,8 +32,10 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Install Android SDK components
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
       - name: Assemble debug APK
         run: bash gradlew :mobile:composeApp:assembleDebug :mobile:composeApp:testDebugUnitTest --max-workers=2
       - uses: actions/upload-artifact@v4
@@ -58,7 +60,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Build shared iOS framework and run shared tests
         run: |
-          if [ "$(uname -m)" = "arm64" ]; then
+          simulatorArch=$(uname -m)
+          if [ "$simulatorArch" = "arm64" ]; then
             target=iosSimulatorArm64
             taskTarget=IosSimulatorArm64
           else
@@ -66,13 +69,14 @@ jobs:
             taskTarget=IosX64
           fi
           echo "KOTLIN_IOS_TARGET=$target" >> "$GITHUB_ENV"
+          echo "IOS_SIMULATOR_ARCH=$simulatorArch" >> "$GITHUB_ENV"
           bash gradlew ":mobile:composeApp:linkDebugFramework$taskTarget" ":mobile:composeApp:${target}Test" --max-workers=2
       - name: Build iOS host
         run: |
           brew install xcodegen
           cd mobile/iosApp
           xcodegen generate
-          xcodebuild -project GiveMeAMeal.xcodeproj -scheme GiveMeAMeal -sdk iphonesimulator -configuration Debug KOTLIN_IOS_TARGET="$KOTLIN_IOS_TARGET" CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -project GiveMeAMeal.xcodeproj -scheme GiveMeAMeal -sdk iphonesimulator -configuration Debug ARCHS="$IOS_SIMULATOR_ARCH" KOTLIN_IOS_TARGET="$KOTLIN_IOS_TARGET" CODE_SIGNING_ALLOWED=NO build
       - uses: actions/upload-artifact@v4
         if: always()
         with:
