@@ -63,7 +63,7 @@ public class PostgresPantrySupport implements AutoCloseable {
                         "PANTRY_MIGRATION_PASSWORD=" + postgres.getPassword(), "PANTRY_JWT_ISSUER=" + ISSUER,
                         "PANTRY_JWT_AUDIENCE=pantry", "PANTRY_PROPOSAL_FINGERPRINT_SECRET=fixture-only-secret-at-least-32-bytes")
                 .run();
-        base = "http://localhost:" + app.getWebServer().getPort() + "/v1/pantry";
+        base = "http://localhost:" + app.getWebServer().getPort();
     }
 
     public Response request(String owner, String method, String path, Object body) {
@@ -73,6 +73,10 @@ public class PostgresPantrySupport implements AutoCloseable {
         return requestToken(token(owner), method, path, body, key);
     }
     public Response requestToken(String token, String method, String path, Object body, UUID key) {
+        return requestEndpoint(token, method, "/v1/pantry" + path, body, key);
+    }
+
+    protected Response requestEndpoint(String token, String method, String path, Object body, UUID key) {
         try {
             var builder = HttpRequest.newBuilder(URI.create(base + path)).timeout(Duration.ofSeconds(20));
             if (token != null) builder.header("Authorization", "Bearer " + token);
@@ -80,7 +84,7 @@ public class PostgresPantrySupport implements AutoCloseable {
             builder.method(method, body == null ? HttpRequest.BodyPublishers.noBody()
                     : HttpRequest.BodyPublishers.ofString(body instanceof String s ? s : JSON.writeValueAsString(body)));
             var response = http.send(builder.build(), HttpResponse.BodyHandlers.ofString());
-            return new Response(response.statusCode(), response.body());
+            return new Response(response.statusCode(), response.body(), response.headers());
         } catch (Exception error) { throw new IllegalStateException(error); }
     }
     public JsonNode ok(String owner, String method, String path, Object body, int status) {
@@ -140,7 +144,7 @@ public class PostgresPantrySupport implements AutoCloseable {
     }
     public static RSAKey key() { try { return new RSAKeyGenerator(2048).generate(); } catch (Exception e) { throw new IllegalStateException(e); } }
     @Override public void close() { if (app != null) app.close(); http.close(); postgres.stop(); }
-    public record Response(int status, String body) {
+    public record Response(int status, String body, HttpHeaders headers) {
         public Response expect(int expected) { assertThat(status).as(body).isEqualTo(expected); return this; }
         public JsonNode json() { return JSON.readTree(body); }
     }

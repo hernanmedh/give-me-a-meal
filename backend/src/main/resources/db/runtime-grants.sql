@@ -9,3 +9,4 @@ GRANT SELECT, INSERT, DELETE ON pantry_proposal_item TO :runtime_role;
 GRANT SELECT, INSERT ON pantry_inventory_event TO :runtime_role;
 GRANT USAGE ON SEQUENCE pantry_inventory_event_sequence_seq TO :runtime_role;
 GRANT UPDATE (response_body) ON pantry_command_receipt TO :runtime_role;
+GRANT SELECT ON recipe, recipe_requirement, recipe_step TO :runtime_role;

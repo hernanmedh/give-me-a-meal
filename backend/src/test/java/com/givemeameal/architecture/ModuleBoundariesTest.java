@@ -21,7 +21,8 @@ class ModuleBoundariesTest {
             "identity", Set.of("identity"),
             "ingredients", Set.of("ingredients"),
             "pantry", Set.of("identity", "ingredients", "pantry"),
-            "proposals", Set.of("identity", "ingredients", "pantry", "proposals")
+            "proposals", Set.of("identity", "ingredients", "pantry", "proposals"),
+            "recipes", Set.of("identity", "pantry", "recipes")
     );
 
     @Test

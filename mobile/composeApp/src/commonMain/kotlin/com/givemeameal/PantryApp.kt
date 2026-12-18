@@ -32,6 +32,10 @@ import com.givemeameal.pantry.AdjustStockScreen
 import com.givemeameal.pantry.StockHistoryScreen
 import com.givemeameal.pantry.StockScreen
 import com.givemeameal.pantry.StockViewModel
+import com.givemeameal.recipes.RecipeCatalogueScreen
+import com.givemeameal.recipes.RecipeCatalogueViewModel
+import com.givemeameal.recipes.RecipeDetailScreen
+import com.givemeameal.recipes.RecipeLoad
 
 @Composable
 fun PantryApp(initialSession: PantrySession? = null, allowDeveloperConnection: Boolean = false,
@@ -60,6 +64,7 @@ private fun ConnectedPantry(session: PantrySession, disconnect: (() -> Unit)?) {
     var proposalOpen by remember(session) { mutableStateOf(false) }
     var historyOpen by remember(session) { mutableStateOf(false) }
     var historyId by remember(session) { mutableStateOf<String?>(null) }
+    var recipesOpen by remember(session) { mutableStateOf(false) }
     val showHistory: (String?) -> Unit = {
         historyId = it
         historyOpen = true
@@ -67,6 +72,7 @@ private fun ConnectedPantry(session: PantrySession, disconnect: (() -> Unit)?) {
     LaunchedEffect(model) { model.refresh() }
     val entry = adjusting
     when {
+        recipesOpen -> Recipes(api) { recipesOpen = false }
         proposalOpen -> ProposalReviewScreen(api, model.items) {
             proposalOpen = false
             model.refresh()
@@ -80,7 +86,30 @@ private fun ConnectedPantry(session: PantrySession, disconnect: (() -> Unit)?) {
             adjusting = null
             model.refresh()
         }, showHistory = showHistory)
-        else -> StockScreen(model, disconnect, showHistory, describe = { proposalOpen = true }) { adjusting = it }
+        else -> StockScreen(model, disconnect, showHistory, describe = { proposalOpen = true },
+            recipes = { recipesOpen = true }) { adjusting = it }
+    }
+}
+
+@Composable
+private fun Recipes(api: PantryApiClient, back: () -> Unit) {
+    val model = remember(api) {
+        RecipeCatalogueViewModel(api::recipes, api::recipe, api::recipeAvailability)
+    }
+    var catalogueAttempt by remember(model) { mutableStateOf(0) }
+    var detailAttempt by remember(model) { mutableStateOf(0) }
+    var comparisonAttempt by remember(model) { mutableStateOf(0) }
+    val id = model.selectedId
+    if (id == null) {
+        LaunchedEffect(model, catalogueAttempt) { model.loadCatalogue() }
+        RecipeCatalogueScreen(model.catalogue, back, { catalogueAttempt++ }, model::select)
+    } else {
+        LaunchedEffect(model, id, detailAttempt) { model.loadDetail(id) }
+        if (model.detail is RecipeLoad.Ready) {
+            LaunchedEffect(model, id, comparisonAttempt) { model.compare(id) }
+        }
+        RecipeDetailScreen(model.detail, model.comparison, { model.select(null) },
+            { detailAttempt++ }, { comparisonAttempt++ })
     }
 }
 
