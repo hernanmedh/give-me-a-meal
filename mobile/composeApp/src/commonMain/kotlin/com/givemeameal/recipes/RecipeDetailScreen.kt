@@ -49,7 +49,7 @@ internal fun RecipeDetailScreen(
                 }
                 items(recipe.ingredients, key = { it.ingredientId }) { ingredient ->
                     Column {
-                        Text("${ingredient.name} · ${ingredient.quantity} ${ingredient.unit}")
+                        Text("${ingredient.name} · ${recipeQuantity(ingredient.quantity, ingredient.unit)}")
                         coverage[ingredient.ingredientId]?.let { AvailabilityText(it) }
                     }
                 }
@@ -66,8 +66,10 @@ internal fun RecipeDetailScreen(
 private fun AvailabilityText(item: RecipeAvailabilityItem) {
     when (item.status) {
         RecipeAvailabilityStatus.AVAILABLE -> Text("Available")
-        RecipeAvailabilityStatus.PARTLY_AVAILABLE -> Text("Partly available · Need ${item.shortageQuantity} ${item.unit}")
-        RecipeAvailabilityStatus.MISSING -> Text("Missing · Need ${item.shortageQuantity} ${item.unit}")
+        RecipeAvailabilityStatus.PARTLY_AVAILABLE ->
+            Text("Partly available · Need ${recipeQuantity(item.shortageQuantity, item.unit)}")
+        RecipeAvailabilityStatus.MISSING ->
+            Text("Missing · Need ${recipeQuantity(item.shortageQuantity, item.unit)}")
     }
     if (item.otherUnitStockPresent) Text("Your pantry has this ingredient in a different unit.")
 }
