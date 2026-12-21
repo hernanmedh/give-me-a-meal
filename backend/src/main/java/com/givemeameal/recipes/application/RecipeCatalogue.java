@@ -9,5 +9,9 @@ public interface RecipeCatalogue {
     List<Candidate> listPublished();
     Optional<Recipe> findPublished(UUID id);
 
-    record Candidate(Recipe.Summary summary, List<Recipe.Requirement> requirements) {}
+    record Candidate(Recipe.Summary summary, List<Recipe.Requirement> requirements) {
+        public Candidate {
+            requirements = List.copyOf(requirements);
+        }
+    }
 }

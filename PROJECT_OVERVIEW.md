@@ -102,7 +102,7 @@ Photo recognition, barcode scanning, recipes, shopping lists, affiliate integrat
 | Backend | Java 21 and Spring Boot modular monolith |
 | AI | Spring AI and OpenAI behind a replaceable interpretation port |
 | Database and migrations | PostgreSQL with Flyway |
-| Persistence | Spring Data JPA is the planned direction. The current pantry adapters use Spring JDBC. |
+| Persistence | The recipe catalogue uses Spring Data JPA with adapter-owned models and MapStruct. Pantry adapters use Spring JDBC. See [ADR-007](docs/architecture/recipe-catalogue-persistence.md). |
 | Mobile networking | Shared Ktor client, with OkHttp on Android and Darwin on iOS |
 | Build and CI | Gradle and GitHub Actions |
 | Testing | JUnit, AssertJ, Mockito, Testcontainers, Cucumber JVM, JaCoCo, and mobile tests |

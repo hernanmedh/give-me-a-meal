@@ -19,15 +19,26 @@ class RecipeCatalogueApiIT {
             var first = server.publishedRecipe("Alpha");
             var hidden = server.publishedRecipe("Hidden");
             server.admin.sql("UPDATE recipe SET published = false WHERE id = :id").param("id", hidden).update();
-
             var items = server.recipe("alice", "").json().path("items");
             assertThat(items.size()).isEqualTo(2);
             assertThat(items.get(0).path("id").asString()).isEqualTo(first.toString());
             assertThat(items.get(1).path("id").asString()).isEqualTo(last.toString());
+            server.admin.sql("""
+                    INSERT INTO recipe_requirement (recipe_id, ingredient_id, position, quantity, unit)
+                    SELECT :recipeId, id, 2, 1, 'count'
+                    FROM ingredient WHERE normalized_name = 'avocado' AND pantry_id IS NULL
+                    """).param("recipeId", first).update();
+            server.admin.sql("""
+                    INSERT INTO recipe_step (recipe_id, position, instruction)
+                    VALUES (:recipeId, 2, 'Serve with avocado.')
+                    """).param("recipeId", first).update();
             var detail = server.recipe("alice", "/" + first).json();
             assertThat(detail.path("servings").asInt()).isEqualTo(2);
             assertThat(detail.path("ingredients").get(0).path("quantity").asString()).isEqualTo("500.000");
+            assertThat(detail.path("ingredients").get(0).path("name").asString()).isEqualTo("Chicken");
+            assertThat(detail.path("ingredients").get(1).path("name").asString()).isEqualTo("Avocado");
             assertThat(detail.path("steps").get(0).path("instruction").asString()).isEqualTo("Cook the chicken.");
+            assertThat(detail.path("steps").get(1).path("instruction").asString()).isEqualTo("Serve with avocado.");
             assertThat(server.recipe("alice", "/" + hidden).status()).isEqualTo(404);
             assertThat(server.recipe("alice", "/" + UUID.randomUUID()).status()).isEqualTo(404);
             assertThat(server.recipe("alice", "/malformed").status()).isEqualTo(400);
@@ -42,7 +53,7 @@ class RecipeCatalogueApiIT {
             assertThat(ready.json().path("items").get(0).path("canMake").asBoolean()).isTrue();
             assertThat(ready.json().path("items").get(1).path("canMake").asBoolean()).isFalse();
             assertThat(server.recipe("bob", "").expect(200).json().path("items").get(0).path("id").asString())
-                    .isEqualTo(first.toString());
+                    .isEqualTo(last.toString());
             server.admin.sql("REVOKE SELECT ON pantry_stock FROM pantry_runtime").update();
             assertThat(server.recipe("alice", "").expect(200).json().path("items").get(0).path("canMake").isNull())
                     .isTrue();
