@@ -11,6 +11,7 @@ class RecipeCatalogueApiIT {
     void publishesOnlyApprovedRecipesAndPreservesCuratedContent() throws Exception {
         try (var server = new PostgresRecipeSupport()) {
             server.start();
+            server.hidePublishedRecipes();
             assertThat(server.recipe(null, "").status()).isEqualTo(401);
             assertThat(server.recipe("alice", "").json().path("items").size()).isZero();
 

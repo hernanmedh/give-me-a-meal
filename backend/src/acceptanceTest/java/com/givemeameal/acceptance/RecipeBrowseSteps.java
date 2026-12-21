@@ -19,6 +19,7 @@ public class RecipeBrowseSteps {
     public void publishedRecipe() throws Exception {
         server = new PostgresRecipeSupport();
         server.start();
+        server.hidePublishedRecipes();
         recipeId = server.publishedRecipe("Fixture chicken");
     }
 

@@ -3,6 +3,10 @@ package com.givemeameal.support;
 import java.util.UUID;
 
 public class PostgresRecipeSupport extends PostgresPantrySupport {
+    public void hidePublishedRecipes() {
+        admin.sql("UPDATE recipe SET published = false WHERE published").update();
+    }
+
     public Response recipe(String owner, String suffix) {
         return requestEndpoint(owner == null ? null : token(owner), "GET", "/v1/recipes" + suffix, null, UUID.randomUUID());
     }

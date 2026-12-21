@@ -43,10 +43,6 @@ public final class PantryDemo {
             var data = new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
             Flyway.configure().dataSource(data).load().migrate();
             var jdbc = JdbcClient.create(data);
-            jdbc.sql("""
-                    UPDATE recipe SET published = true, permission_reference = 'Disposable demo only'
-                    WHERE source_reference = 'Original GiveMeAMeal draft' AND NOT published
-                    """).update();
             jdbc.sql("CREATE ROLE pantry_demo_runtime LOGIN PASSWORD 'pantry-demo-runtime-only'").update();
             try (var stream = Objects.requireNonNull(PantryDemo.class.getResourceAsStream("/db/runtime-grants.sql"))) {
                 var grants = new String(stream.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
