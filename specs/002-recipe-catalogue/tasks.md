@@ -61,7 +61,7 @@ description: "Implementation tasks for the Pantry-Aware Recipe Catalogue"
 
 ## Phase 5: Cross-cutting validation and handoff
 
-- [ ] T027 Push `codex/002-recipe-catalogue` and open a draft PR targeting `main` to trigger `.github/workflows/ci.yml`. Verify that the run matches the PR head and passes backend unit, integration, and acceptance tests, the 85% coverage gate, and Android and iOS jobs. Record results and relevant branch-coverage gaps in `specs/002-recipe-catalogue/quickstart.md`.
+- [X] T027 Push `codex/002-recipe-catalogue` and open a draft PR targeting `main` to trigger `.github/workflows/ci.yml`. Verify that the run matches the implementation commit and passes backend unit, integration, and acceptance tests, the 85% coverage gate, and Android and iOS jobs. Record results in `specs/002-recipe-catalogue/quickstart.md`. Recheck the PR head before handoff.
 - [ ] T028 Run the Android and iOS walkthroughs and the five-participant usability check, record outcomes against SC-001–SC-004, and document any inapplicable layer or remaining release gate in `specs/002-recipe-catalogue/quickstart.md`.
 - [ ] T029 Mark the draft PR ready for the user's review once T027 and T028 pass, using the evidence in `specs/002-recipe-catalogue/quickstart.md`. Wait for the user's approval and leave the merge to them. Until GitHub protection is available, follow this as a manual review gate.
 
