@@ -26,6 +26,7 @@ import kotlinx.serialization.json.JsonObject
 
 class PantrySession(endpoint: String, internal val accessToken: String, allowEmulatorHttp: Boolean = false) {
     internal val baseUrl: String
+    internal val recipeUrl: String
 
     init {
         val url = Url(endpoint.trim())
@@ -35,10 +36,24 @@ class PantrySession(endpoint: String, internal val accessToken: String, allowEmu
             (allowEmulatorHttp && url.protocol == URLProtocol.HTTP && url.host == "10.0.2.2"))
         require(accessToken.isNotBlank() && accessToken.none(Char::isWhitespace))
         baseUrl = url.toString().trimEnd('/') + "/v1/pantry"
+        recipeUrl = url.toString().trimEnd('/') + "/v1/recipes"
     }
 }
 
 class PantryApiClient(private val http: HttpClient, private val session: PantrySession) {
+    suspend fun recipes(): List<RecipeSummary> = recipeRead<RecipePage>("").items
+
+    suspend fun recipe(id: String): RecipeDetail = recipeRead("/$id")
+
+    suspend fun recipeAvailability(id: String): List<RecipeAvailabilityItem> =
+        recipeRead<RecipeAvailability>("/$id/availability").items
+
+    private suspend inline fun <reified T> recipeRead(suffix: String): T =
+        http.get("${session.recipeUrl}$suffix") {
+            bearerAuth(session.accessToken)
+            accept(ContentType.Application.Json)
+        }.read()
+
     suspend fun stock(cursor: String? = null, ingredientId: String? = null): StockPage = http.get("${session.baseUrl}/stock") {
         bearerAuth(session.accessToken)
         accept(ContentType.Application.Json)

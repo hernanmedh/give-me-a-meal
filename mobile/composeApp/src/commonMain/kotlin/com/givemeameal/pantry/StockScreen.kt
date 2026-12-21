@@ -35,7 +35,8 @@ internal val locations = listOf(
 
 @Composable
 fun StockScreen(model: StockViewModel, disconnect: (() -> Unit)? = null,
-                showHistory: (String?) -> Unit = {}, describe: () -> Unit = {}, adjust: (StockItem) -> Unit = {}) {
+                showHistory: (String?) -> Unit = {}, describe: () -> Unit = {}, recipes: () -> Unit = {},
+                adjust: (StockItem) -> Unit = {}) {
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -47,7 +48,12 @@ fun StockScreen(model: StockViewModel, disconnect: (() -> Unit)? = null,
                 disconnect?.let { TextButton(onClick = it) { Text("Disconnect") } }
             }
         }
-        item { OutlinedButton(onClick = describe, enabled = !model.busy) { Text("Describe a change") } }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = describe, enabled = !model.busy) { Text("Describe a change") }
+                OutlinedButton(onClick = recipes) { Text("Recipes") }
+            }
+        }
         if (model.busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         model.error?.let { message ->
             item { Text(message, color = MaterialTheme.colorScheme.error) }

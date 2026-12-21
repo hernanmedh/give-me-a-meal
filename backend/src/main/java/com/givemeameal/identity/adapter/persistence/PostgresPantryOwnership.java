@@ -3,6 +3,7 @@ package com.givemeameal.identity.adapter.persistence;
 import com.givemeameal.identity.application.AuthenticatedActor;
 import com.givemeameal.identity.application.PantryOwnership;
 import java.util.UUID;
+import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
@@ -12,6 +13,15 @@ public class PostgresPantryOwnership implements PantryOwnership {
 
     public PostgresPantryOwnership(JdbcClient jdbc) {
         this.jdbc = jdbc;
+    }
+
+    @Override
+    public Optional<UUID> findPantry(AuthenticatedActor actor) {
+        return jdbc.sql("""
+                SELECT p.id FROM pantry p JOIN pantry_owner o ON p.owner_id = o.id
+                WHERE o.issuer = :issuer AND o.subject = :subject
+                """).param("issuer", actor.issuer()).param("subject", actor.subject())
+                .query(UUID.class).optional();
     }
 
     @Override
