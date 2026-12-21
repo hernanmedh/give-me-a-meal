@@ -1,7 +1,10 @@
 package com.givemeameal.recipes;
 
+import com.givemeameal.recipes.application.RecipeCatalogue;
 import com.givemeameal.support.PostgresRecipeSupport;
+import jakarta.persistence.EntityManagerFactory;
 import java.util.UUID;
+import org.hibernate.SessionFactory;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -11,6 +14,7 @@ class RecipeCatalogueApiIT {
     void publishesOnlyApprovedRecipesAndPreservesCuratedContent() throws Exception {
         try (var server = new PostgresRecipeSupport()) {
             server.start();
+            verifyCatalogueFetchPlan(server);
             server.hidePublishedRecipes();
             assertThat(server.recipe(null, "").status()).isEqualTo(401);
             assertThat(server.recipe("alice", "").json().path("items").size()).isZero();
@@ -57,6 +61,29 @@ class RecipeCatalogueApiIT {
             server.admin.sql("REVOKE SELECT ON pantry_stock FROM pantry_runtime").update();
             assertThat(server.recipe("alice", "").expect(200).json().path("items").get(0).path("canMake").isNull())
                     .isTrue();
+        }
+    }
+
+    private void verifyCatalogueFetchPlan(PostgresRecipeSupport server) {
+        var catalogue = server.app.getBean(RecipeCatalogue.class);
+        var statistics = server.app.getBean(EntityManagerFactory.class)
+                .unwrap(SessionFactory.class).getStatistics();
+        boolean previouslyEnabled = statistics.isStatisticsEnabled();
+        statistics.setStatisticsEnabled(true);
+        try {
+            long before = statistics.getPrepareStatementCount();
+            var candidates = catalogue.listPublished();
+            assertThat(candidates).hasSize(5);
+            assertThat(statistics.getPrepareStatementCount() - before)
+                    .as("Listing loads the recipes and requirements in one statement").isEqualTo(1);
+
+            before = statistics.getPrepareStatementCount();
+            var recipe = catalogue.findPublished(candidates.getFirst().summary().id()).orElseThrow();
+            assertThat(recipe.steps()).isNotEmpty();
+            assertThat(statistics.getPrepareStatementCount() - before)
+                    .as("Details load requirements and steps separately").isEqualTo(2);
+        } finally {
+            statistics.setStatisticsEnabled(previouslyEnabled);
         }
     }
 }

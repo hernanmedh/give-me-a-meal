@@ -3,6 +3,7 @@ package com.givemeameal.recipes.adapter.persistence;
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OrderBy;
@@ -26,12 +27,12 @@ class RecipeEntity {
     private int servings;
     private boolean published;
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "recipe_requirement", joinColumns = @JoinColumn(name = "recipe_id"))
     @OrderBy("position")
     private List<RecipeRequirementRow> ingredients;
 
-    @ElementCollection
+    @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "recipe_step", joinColumns = @JoinColumn(name = "recipe_id"))
     @OrderBy("position")
     private List<RecipeStepRow> steps;

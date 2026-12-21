@@ -149,6 +149,8 @@ A detail request maps the ordered recipe steps inside the persistence adapter. T
 
 ## Trade-offs and verification
 
+The JPA collections are lazy by default, made explicit on `RecipeEntity`. Loading an entity does not by itself request both collections. The catalogue's two repository methods explicitly join the requirements and their ingredient labels, because both responses need that data. Detail mapping accesses steps for the selected recipe in a separate read. An entity graph could express a per-query fetch plan, but would still request its named associations. The explicit fetch joins make the list's intended SQL shape visible and keep steps out of it.
+
 Keeping JDBC for the catalogue and adding row DTOs would also isolate the domain with less ORM configuration. The JPA pilot exercises the repository conventions with two bounded read paths and leaves complex pantry SQL in place. A whole-backend migration would combine that learning with changes to lock ordering, event writes, and runtime privileges.
 
 Run the existing backend check to exercise generated code, architecture boundaries, real PostgreSQL reads with the restricted runtime role, migration compatibility, and the pantry regression suites. See the [recipe REST contract](../../specs/002-recipe-catalogue/contracts/rest.md) and [validation guide](../../specs/002-recipe-catalogue/quickstart.md).

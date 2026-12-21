@@ -2,6 +2,7 @@ package com.givemeameal.recipes.adapter.persistence;
 
 import com.givemeameal.recipes.application.RecipeCatalogue.Candidate;
 import com.givemeameal.recipes.domain.Recipe;
+import java.util.List;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants;
@@ -13,9 +14,12 @@ interface RecipePersistenceMapper {
 
     Recipe.Summary toSummary(RecipeEntity entity);
 
-    @Mapping(target = "summary", source = "entity")
-    @Mapping(target = "requirements", source = "ingredients")
-    Candidate toCandidate(RecipeEntity entity);
+    default Candidate toCandidate(RecipeEntity entity) {
+        var summary = toSummary(entity);
+        return new Candidate(summary, toRequirements(entity.getIngredients()));
+    }
+
+    List<Recipe.Requirement> toRequirements(List<RecipeRequirementRow> rows);
 
     @Mapping(target = "ingredientId", source = "ingredient.id")
     @Mapping(target = "name", source = "ingredient.displayName")
