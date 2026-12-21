@@ -11,6 +11,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.mock;
 
 class BrowseRecipesTest {
     @Test
@@ -20,23 +21,13 @@ class BrowseRecipesTest {
         var alsoAbsent = UUID.randomUUID();
         var actor = new AuthenticatedActor("https://issuer.example", "cook");
         var pantryId = UUID.randomUUID();
-        var ownership = new PantryOwnership() {
-            @Override
-            public Optional<UUID> findPantry(AuthenticatedActor requestedActor) {
-                assertThat(requestedActor).isEqualTo(actor);
-                return Optional.of(pantryId);
+        var ownership = mock(PantryOwnership.class, call -> {
+            if (!call.getMethod().getName().equals("findPantry")) {
+                throw new AssertionError("Unexpected ownership call: " + call.getMethod().getName());
             }
-
-            @Override
-            public UUID findOrCreateOwner(AuthenticatedActor requestedActor) {
-                throw new AssertionError("Browsing must not provision an owner");
-            }
-
-            @Override
-            public UUID findOrCreatePantry(UUID ownerId) {
-                throw new AssertionError("Browsing must not provision a pantry");
-            }
-        };
+            assertThat(call.<AuthenticatedActor>getArgument(0)).isEqualTo(actor);
+            return Optional.of(pantryId);
+        });
         var comparison = new CompareRecipeAvailability(ownership, (pantry, ingredients) -> List.of(
                 new PantryAvailabilitySnapshot.Amount(stocked, "count", BigDecimal.ONE)));
         var candidates = List.of(
@@ -46,17 +37,12 @@ class BrowseRecipesTest {
                 candidate("D missing one", requirement(stocked, 1), requirement(absent, 1)),
                 candidate("E partly covered", requirement(stocked, 2)),
                 candidate("F ready", requirement(stocked, 1)));
-        var catalogue = new RecipeCatalogue() {
-            @Override
-            public List<Candidate> listPublished() {
-                return candidates;
-            }
-
-            @Override
-            public Optional<Recipe> findPublished(UUID id) {
+        var catalogue = mock(RecipeCatalogue.class, call -> {
+            if (!call.getMethod().getName().equals("listPublished")) {
                 throw new AssertionError("Browsing must not load individual recipe details");
             }
-        };
+            return candidates;
+        });
 
         assertThat(new BrowseRecipes(catalogue, comparison).list(actor))
                 .extracting(item -> item.recipe().title())
