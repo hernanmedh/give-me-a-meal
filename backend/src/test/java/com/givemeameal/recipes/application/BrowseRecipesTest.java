@@ -1,16 +1,16 @@
 package com.givemeameal.recipes.application;
 
 import com.givemeameal.identity.application.AuthenticatedActor;
+import com.givemeameal.identity.application.PantryOwnership;
+import com.givemeameal.pantry.application.PantryAvailabilitySnapshot;
 import com.givemeameal.recipes.domain.Recipe;
-import com.givemeameal.recipes.domain.RecipeAvailability;
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyList;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -21,17 +21,19 @@ class BrowseRecipesTest {
         var absent = UUID.randomUUID();
         var alsoAbsent = UUID.randomUUID();
         var catalogue = mock(RecipeCatalogue.class);
-        var comparison = mock(CompareRecipeAvailability.class);
+        var ownership = mock(PantryOwnership.class);
         var actor = new AuthenticatedActor("https://issuer.example", "cook");
-        when(catalogue.listPublished()).thenReturn(List.of(
+        when(ownership.findPantry(actor)).thenReturn(Optional.of(UUID.randomUUID()));
+        var comparison = new CompareRecipeAvailability(ownership, (pantry, ingredients) -> List.of(
+                new PantryAvailabilitySnapshot.Amount(stocked, "count", BigDecimal.ONE)));
+        var candidates = List.of(
                 candidate("A no match", requirement(absent, 1)),
                 candidate("B two shortages", requirement(stocked, 2), requirement(absent, 1)),
                 candidate("C three shortages", requirement(stocked, 2), requirement(absent, 1), requirement(alsoAbsent, 1)),
                 candidate("D missing one", requirement(stocked, 1), requirement(absent, 1)),
                 candidate("E partly covered", requirement(stocked, 2)),
-                candidate("F ready", requirement(stocked, 1))));
-        when(comparison.stock(eq(actor), anyList())).thenReturn(List.of(
-                new RecipeAvailability.StockAmount(stocked, "count", BigDecimal.ONE)));
+                candidate("F ready", requirement(stocked, 1)));
+        when(catalogue.listPublished()).thenReturn(candidates);
 
         assertThat(new BrowseRecipes(catalogue, comparison).list(actor))
                 .extracting(item -> item.recipe().title())

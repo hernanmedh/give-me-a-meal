@@ -20,6 +20,7 @@ As a home cook, I want to browse recipes and read their ingredients and instruct
 1. **Given** a curated catalogue with published recipes, **when** a signed-in user opens Recipes, **then** they see the published recipes in a stable order and can open each one.
 2. **Given** a published recipe, **when** the user opens it, **then** they see its title, serving count, ingredient quantities and units, and ordered instructions.
 3. **Given** an empty catalogue or a load failure, **when** the user opens Recipes, **then** the view distinguishes an empty catalogue from a failure and offers a retry for the failure.
+4. **Given** recipes with full, partial, and zero pantry coverage, **when** the user opens Recipes, **then** cookable recipes come first, recipes with some matching stock follow in order of fewest shortages, and recipes with zero matching stock come last. For equal shortages, fewer completely missing ingredients come first.
 
 ### User Story 2 - Compare a recipe with my pantry (Priority: P1)
 
@@ -39,6 +40,8 @@ As a home cook, I want to see what I have and how much I still need so I can dec
 6. **Given** a recipe that requires chicken in grams and the user has only an active, unexpired chicken entry in kilograms, **when** the comparison loads, **then** the full gram amount is shown as missing and the view explains that the kilogram entry uses a different unit.
 
 ### Edge Cases
+
+- Display whole counts without decimals or a unit suffix. Keep meaningful fractional counts. Show other units with up to two decimal places, rounded to the nearest hundredth with ties rounded up. Show a positive amount that rounds to zero as less than 0.01 in its unit. Apply this to both required amounts and shortages. Compare stock using exact amounts.
 
 - An empty pantry produces a missing status for each required ingredient. A pantry load failure produces an unavailable comparison.
 - Positive stock with no expiry date or an expiry date on or after the pantry's local date can contribute. Earlier expiry dates, zero balances, and entries retired by a merge are excluded.
