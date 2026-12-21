@@ -26,5 +26,8 @@ For release evidence, record the seeded publication review, test run links, nati
 
 - Baseline backend check including the coverage gate and baseline Android debug build and unit test tasks succeeded before implementing the feature.
 - Android Pixel 10 emulator with the disposable demo showed all five preview recipes. The chicken and bell pepper recipe showed a 200.000 g shortage with 300 g in stock, missing vegetables, and the curated cooking steps. Reopening it after adding 200 g showed chicken as available.
+- A controlled read failure in the disposable demo kept the ingredients and instructions visible on Android. Retry recovered availability after the database permission was restored.
+- Local backend check passed, including 44 unit tests, 23 acceptance scenarios, and the aggregate coverage gate (93.82% lines, 80.00% branches). The follow-up run of all four recipe integration checks passed. The Android debug build and all eight shared Android tests passed.
+- [Draft PR #2 CI](https://github.com/hernanmedh/give-me-a-meal/actions/runs/50412441834) passed backend, Android, and iOS on implementation commit `a6cd4cd`. The iOS job built the host and ran shared tests.
 - The launch candidates are visible in the disposable demo. Production publication awaits editorial approval and permission records in [recipe sources](recipe-sources.md).
 - Native iOS walkthrough and the five-participant usability check are pending.
