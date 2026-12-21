@@ -4,11 +4,13 @@ All routes require the existing bearer JWT. Derive pantry ownership from its aut
 
 | Method and route | Success | Errors |
 | --- | --- | --- |
-| `GET /v1/recipes` | `200` with `items`, ordered by case-insensitive title and then ID. Each item includes `id`, `title`, and `servings`. Empty catalogue returns `items: []`. | `401` authentication required, `503` catalogue unavailable |
+| `GET /v1/recipes` | `200` with `items`, putting recipes the signed-in cook can make first. Each group is ordered by case-insensitive title and then ID. Each item includes `id`, `title`, `servings`, and `canMake`. Send `Cache-Control: no-store`. Empty catalogue returns `items: []`. | `401` authentication required, `503` catalogue unavailable |
 | `GET /v1/recipes/{recipeId}` | `200` with `id`, `title`, `servings`, ordered `ingredients` and ordered `steps`. | `400` malformed UUID, `401` authentication required, `404` unknown or unpublished, `503` catalogue unavailable |
 | `GET /v1/recipes/{recipeId}/availability` | `200` with `recipeId` and `items` in recipe ingredient order, calculated from current owner stock. Send `Cache-Control: no-store`. | `400` malformed UUID, `401` authentication required, `404` unknown or unpublished, `503` catalogue or pantry comparison unavailable |
 
 ## Detail and comparison fields
+
+- `canMake` is true when the current pantry covers every required ingredient in the recipe unit. If the pantry check fails, the catalogue remains in title order, with unknown (`null`) availability. Mobile displays a retry option.
 
 - Detail `ingredients[]` entries carry `ingredientId`, `name`, `quantity`, and `unit`. Detail `steps[]` entries carry `position` and `instruction`.
 - Availability `items[]` entries carry `ingredientId`, `status`, `requiredQuantity`, `shortageQuantity`, `unit`, and `otherUnitStockPresent`. Join the two views by canonical `ingredientId`.

@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 internal data class RecipePage(val items: List<RecipeSummary>)
 
 @Serializable
-data class RecipeSummary(val id: String, val title: String, val servings: Int)
+data class RecipeSummary(val id: String, val title: String, val servings: Int, val canMake: Boolean? = null)
 
 @Serializable
 data class RecipeDetail(

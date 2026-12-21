@@ -3,6 +3,8 @@ package com.givemeameal.recipes.adapter.persistence;
 import com.givemeameal.recipes.application.RecipeCatalogue;
 import com.givemeameal.recipes.domain.Recipe;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -19,9 +21,21 @@ class PostgresRecipeCatalogue implements RecipeCatalogue {
     }
 
     @Override
-    public List<Recipe.Summary> listPublished() {
-        return jdbc.sql("SELECT id, title, servings FROM recipe WHERE published ORDER BY lower(title), id")
-                .query(Recipe.Summary.class).list();
+    public List<Candidate> listPublished() {
+        var candidates = new LinkedHashMap<Recipe.Summary, List<Recipe.Requirement>>();
+        jdbc.sql("""
+                SELECT r.id, r.title, r.servings, i.id AS ingredient_id, i.display_name, q.quantity, q.unit
+                FROM recipe r JOIN recipe_requirement q ON q.recipe_id = r.id
+                JOIN ingredient i ON i.id = q.ingredient_id
+                WHERE r.published ORDER BY lower(r.title), r.id, q.position
+                """).query((rs, row) -> {
+                    var summary = new Recipe.Summary(rs.getObject("id", UUID.class), rs.getString("title"),
+                            rs.getInt("servings"));
+                    return new Candidate(summary, List.of(new Recipe.Requirement(rs.getObject("ingredient_id", UUID.class),
+                            rs.getString("display_name"), rs.getBigDecimal("quantity"), rs.getString("unit"))));
+                }).list().forEach(row -> candidates.computeIfAbsent(row.summary(), key -> new ArrayList<>())
+                        .addAll(row.requirements()));
+        return candidates.entrySet().stream().map(entry -> new Candidate(entry.getKey(), List.copyOf(entry.getValue()))).toList();
     }
 
     @Override

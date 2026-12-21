@@ -24,7 +24,7 @@ Add two shared mobile screens for browsing curated recipes and viewing recipe de
 | --- | --- | --- |
 | Catalogue integrity | Pass. Published recipes and deterministic availability | Curated amounts and instructions are authoritative. Comparison uses canonical IDs and exact quantities. |
 | Inventory integrity | Pass. Read-only feature | Comparison uses a read-only pantry boundary. Tests verify balances and inventory history. |
-| Commercial independence | Pass. No commercial data | Title ordering uses catalogue data alone. |
+| Commercial independence | Pass. No commercial data | Ordering uses current pantry coverage and catalogue title. |
 | Privacy and security | Pass. Reuse existing authenticated identity | Derive owner from JWT, scope the stock read by owner, disable shared caching of personalized responses, and send no pantry data to providers. No new retained user data. |
 | Incremental delivery | Pass. Extend existing modules | Reuse current service, database, mobile navigation, and test suites. Implement browsing first, then comparison. |
 

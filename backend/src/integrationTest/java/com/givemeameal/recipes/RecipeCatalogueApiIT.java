@@ -31,6 +31,20 @@ class RecipeCatalogueApiIT {
             assertThat(server.recipe("alice", "/" + UUID.randomUUID()).status()).isEqualTo(404);
             assertThat(server.recipe("alice", "/malformed").status()).isEqualTo(400);
             assertThat(server.admin.sql("SELECT count(*) FROM pantry_owner").query(Long.class).single()).isZero();
+
+            server.admin.sql("UPDATE recipe_requirement SET quantity = 600 WHERE recipe_id = :id")
+                    .param("id", first).update();
+            server.add("alice", "Chicken", "500", "g");
+            var ready = server.recipe("alice", "").expect(200);
+            assertThat(ready.headers().firstValue("Cache-Control")).contains("no-store");
+            assertThat(ready.json().path("items").get(0).path("id").asString()).isEqualTo(last.toString());
+            assertThat(ready.json().path("items").get(0).path("canMake").asBoolean()).isTrue();
+            assertThat(ready.json().path("items").get(1).path("canMake").asBoolean()).isFalse();
+            assertThat(server.recipe("bob", "").expect(200).json().path("items").get(0).path("id").asString())
+                    .isEqualTo(first.toString());
+            server.admin.sql("REVOKE SELECT ON pantry_stock FROM pantry_runtime").update();
+            assertThat(server.recipe("alice", "").expect(200).json().path("items").get(0).path("canMake").isNull())
+                    .isTrue();
         }
     }
 }

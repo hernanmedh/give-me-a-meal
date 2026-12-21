@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -28,14 +29,34 @@ internal fun RecipeCatalogueScreen(
             RecipeLoad.Loading -> item { CircularProgressIndicator() }
             RecipeLoad.Failed -> item { RecipeRetry("Recipes could not be loaded.", retry) }
             is RecipeLoad.Ready -> {
-                if (state.value.isEmpty()) item { Text("No recipes are available yet.") }
-                items(state.value, key = { it.id }) { recipe ->
-                    Column(Modifier.fillMaxWidth().clickable { open(recipe.id) }.padding(vertical = 12.dp)) {
-                        Text(recipe.title, style = MaterialTheme.typography.titleLarge)
-                        Text("Serves ${recipe.servings}")
+                val recipes = state.value
+                when {
+                    recipes.isEmpty() -> item { Text("No recipes are available yet.") }
+                    recipes.any { it.canMake == null } -> {
+                        item { RecipeRetry("Pantry comparison is unavailable.", retry) }
+                        recipeRows(recipes, open)
+                    }
+                    else -> {
+                        val (ready, other) = recipes.partition { it.canMake == true }
+                        item { Text("You can make now", style = MaterialTheme.typography.titleLarge) }
+                        if (ready.isEmpty()) item { Text("No recipes match your pantry right now.") }
+                        recipeRows(ready, open)
+                        if (other.isNotEmpty()) {
+                            item { Text("Other recipes", style = MaterialTheme.typography.titleLarge) }
+                            recipeRows(other, open)
+                        }
                     }
                 }
             }
+        }
+    }
+}
+
+private fun LazyListScope.recipeRows(recipes: List<RecipeSummary>, open: (String) -> Unit) {
+    items(recipes, key = { it.id }) { recipe ->
+        Column(Modifier.fillMaxWidth().clickable { open(recipe.id) }.padding(vertical = 12.dp)) {
+            Text(recipe.title, style = MaterialTheme.typography.titleMedium)
+            Text("Serves ${recipe.servings}")
         }
     }
 }

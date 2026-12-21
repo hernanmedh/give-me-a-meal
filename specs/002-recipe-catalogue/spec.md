@@ -50,7 +50,7 @@ As a home cook, I want to see what I have and how much I still need so I can dec
 
 ### Functional Requirements
 
-- **FR-001**: Signed-in users MUST be able to browse published recipes in a stable title order and select any listed recipe. The catalogue MUST have at least five approved recipes at launch.
+- **FR-001**: Signed-in users MUST see recipes they can cook with their current pantry first, followed by the other published recipes. Users can select any listed recipe. Each group is in stable title order. If pantry availability cannot be checked, recipes remain browsable in title order and the list offers a retry. The catalogue MUST have at least five approved recipes at launch.
 - **FR-002**: Each recipe detail MUST present the curated title, serving count, required ingredients, quantities and units, and instructions in the curated order. Each required ingredient MUST link to a shared canonical ingredient and have one positive total in a supported pantry unit.
 - **FR-003**: The catalogue MUST distinguish loading, loaded-empty, and load-failure states. A failed load MUST offer a retry.
 - **FR-004**: For each required ingredient, the comparison MUST sum only the current owner's eligible stock with the same canonical ingredient and unit across all storage locations, including unspecified. Eligible stock MUST have a positive balance, be active, and be unexpired according to the pantry's local date.
@@ -78,5 +78,5 @@ As a home cook, I want to see what I have and how much I still need so I can dec
 
 - This is a signed-in mobile experience built on the existing private pantry. Catalogue curation is handled by the project team.
 - The launch set uses the serving counts as published and compares quantities in the exact recipe unit. Unit conversion, substitutions, optional ingredients, and serving adjustments are outside this first slice.
-- Users browse in title order. Search, filters, personalized ranking, generated recipes, shopping lists, and stock deductions from cooking are outside this first slice.
+- Recipes are grouped by current pantry coverage, then ordered by title. Search, filters, preference-based ranking, generated recipes, shopping lists, and stock deductions from cooking are outside this first slice.
 - Launch depends on approved recipe content and shared canonical identities for the launch ingredients. The feature uses existing pantry quantities, expiry dates, and owner boundaries.
