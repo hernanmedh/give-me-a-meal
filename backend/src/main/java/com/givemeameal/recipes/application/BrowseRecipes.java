@@ -27,11 +27,23 @@ public class BrowseRecipes {
         } catch (CompareRecipeAvailability.PantryUnavailable unavailable) {
             return candidates.stream().map(candidate -> new Item(candidate.summary(), null)).toList();
         }
-        return candidates.stream().map(candidate -> new Item(candidate.summary(),
-                        !candidate.requirements().isEmpty() && RecipeAvailability.compare(candidate.requirements(), stock)
-                                .stream().allMatch(item -> item.status() == RecipeAvailability.Status.AVAILABLE)))
-                .sorted(Comparator.comparing(Item::canMake).reversed()).toList();
+        return candidates.stream().map(candidate -> rank(candidate, stock))
+                .sorted(Comparator.comparing(Ranked::noMatchingStock)
+                        .thenComparingLong(Ranked::shortages)
+                        .thenComparingLong(Ranked::missing))
+                .map(Ranked::item).toList();
     }
 
+    private static Ranked rank(RecipeCatalogue.Candidate candidate, List<RecipeAvailability.StockAmount> stock) {
+        var coverage = RecipeAvailability.compare(candidate.requirements(), stock);
+        long shortages = coverage.stream()
+                .filter(item -> item.status() != RecipeAvailability.Status.AVAILABLE).count();
+        long missing = coverage.stream()
+                .filter(item -> item.status() == RecipeAvailability.Status.MISSING).count();
+        var item = new Item(candidate.summary(), !coverage.isEmpty() && shortages == 0);
+        return new Ranked(item, missing == coverage.size(), shortages, missing);
+    }
+
+    private record Ranked(Item item, boolean noMatchingStock, long shortages, long missing) {}
     public record Item(Recipe.Summary recipe, Boolean canMake) {}
 }
