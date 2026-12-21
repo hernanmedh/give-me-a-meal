@@ -11,7 +11,7 @@ Add two shared mobile screens for browsing curated recipes and viewing recipe de
 | Area | Design |
 | --- | --- |
 | Languages | Java 21 and the repository's existing Kotlin Multiplatform toolchain |
-| Dependencies | Spring Boot, Spring Security, Spring JDBC, Flyway, Compose Multiplatform, and Ktor using existing versions |
+| Dependencies | Spring Boot, Spring Security, Spring Data JPA for the catalogue, Spring JDBC for pantry reads, Flyway, MapStruct, Lombok, Compose Multiplatform, and Ktor. See [ADR-007](../../docs/architecture/recipe-catalogue-persistence.md). |
 | Storage | PostgreSQL for published recipe content and existing pantry stock |
 | Platforms | Existing Android and iOS app targets and the existing Spring backend |
 | Testing | JUnit, PostgreSQL Testcontainers, executable Cucumber scenarios, shared mobile tests, and native walkthroughs |
