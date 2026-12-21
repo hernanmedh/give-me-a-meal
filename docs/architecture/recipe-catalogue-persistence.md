@@ -2,6 +2,8 @@
 
 **Status** · Accepted for the recipe catalogue pilot
 
+See the [backend class diagrams](backend-class-diagram.md) for the service-wide view.
+
 ## Context
 
 The recipe catalogue previously used Spring JDBC to map SQL results directly into recipe domain records. The project already depended on Spring Data JPA. The catalogue is read-only at runtime, which makes it a contained place to separate database models from domain models and evaluate generated mapping.
