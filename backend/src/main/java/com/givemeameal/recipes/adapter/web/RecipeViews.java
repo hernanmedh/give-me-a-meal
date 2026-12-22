@@ -1,6 +1,7 @@
 package com.givemeameal.recipes.adapter.web;
 
 import com.givemeameal.recipes.application.BrowseRecipes;
+import com.givemeameal.recipes.application.CompareRecipeAvailability.Comparison;
 import com.givemeameal.recipes.application.ReviewedRecipe;
 import com.givemeameal.recipes.domain.Recipe;
 import com.givemeameal.recipes.domain.RecipeAvailability;
@@ -28,7 +29,12 @@ final class RecipeViews {
         }
     }
     record IngredientView(UUID ingredientId, String name, String quantity, String unit) {}
-    record AvailabilityView(UUID recipeId, List<AvailabilityItemView> items, String recipeVersion, UUID pantryScope) {}
+    record AvailabilityView(UUID recipeId, List<AvailabilityItemView> items, String recipeVersion, UUID pantryScope) {
+        static AvailabilityView from(UUID recipeId, Comparison comparison) {
+            var items = comparison.items().stream().map(AvailabilityItemView::from).toList();
+            return new AvailabilityView(recipeId, items, comparison.recipeVersion(), comparison.pantryScope());
+        }
+    }
     record AvailabilityItemView(UUID ingredientId, RecipeAvailability.Status status, String requiredQuantity,
                                 String shortageQuantity, String unit, boolean otherUnitStockPresent) {
         static AvailabilityItemView from(RecipeAvailability.Item item) {

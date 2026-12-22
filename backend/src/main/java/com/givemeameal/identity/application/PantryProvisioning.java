@@ -6,9 +6,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class PantryProvisioning {
-    private final PantryOwnership ownership;
+    private final Store ownership;
 
-    public PantryProvisioning(PantryOwnership ownership) {
+    public PantryProvisioning(Store ownership) {
         this.ownership = ownership;
     }
 
@@ -19,4 +19,9 @@ public class PantryProvisioning {
     }
 
     public record OwnedPantry(UUID ownerId, UUID pantryId) {}
+
+    public interface Store {
+        UUID findOrCreateOwner(AuthenticatedActor actor);
+        UUID findOrCreatePantry(UUID ownerId);
+    }
 }

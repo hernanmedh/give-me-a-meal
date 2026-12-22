@@ -1,24 +1,20 @@
-package com.givemeameal.recipes.adapter.persistence;
+package com.givemeameal.identity.adapter.persistence;
 
-import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.util.UUID;
 import lombok.AccessLevel;
-import lombok.Getter;
 import lombok.NoArgsConstructor;
 import org.hibernate.annotations.Immutable;
 
 @Entity
-@Table(name = "ingredient")
+@Table(name = "pantry_owner")
 @Immutable
-@Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
-class RecipeIngredientRow {
+class PantryOwnerEntity {
     @Id
     private UUID id;
-
-    @Column(name = "display_name")
-    private String displayName;
+    private String issuer;
+    private String subject;
 }

@@ -1,5 +1,6 @@
 package com.givemeameal.recipes.adapter.persistence;
 
+import com.givemeameal.ingredients.adapter.persistence.IngredientReferenceEntity;
 import jakarta.persistence.Embeddable;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
@@ -15,7 +16,7 @@ import lombok.NoArgsConstructor;
 class RecipeRequirementRow {
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "ingredient_id")
-    private RecipeIngredientRow ingredient;
+    private IngredientReferenceEntity ingredient;
     private int position;
     private BigDecimal quantity;
     private String unit;

@@ -11,7 +11,7 @@ The recipe catalogue previously used Spring JDBC to map SQL results directly int
 ## Decision
 
 - Keep `RecipeCatalogue` as the application port. `PostgresRecipeCatalogue` implements it with `RecipeJpaRepository`, which is internal to the persistence adapter. Neither the application nor the domain imports the repository or its mapped types.
-- Use adapter-owned JPA models. `RecipeEntity` maps the recipe row, `RecipeRequirementRow` and `RecipeStepRow` map the ordered collections, and `RecipeIngredientRow` supplies the shared ingredient ID and display label. The ingredient mapping does not give the recipe feature an ingredient write path.
+- Use adapter-owned JPA models. `RecipeEntity` maps the recipe row, `RecipeRequirementRow` and `RecipeStepRow` map the ordered collections, and the ingredients adapter's read-only `IngredientReferenceEntity` supplies the shared ingredient ID and display label.
 - MapStruct converts persistence models into domain values and application results. Lombok supplies getters and protected no-argument constructors for persistence models and constructor injection for the adapter. Domain constructors still validate recipe invariants.
 - List queries fetch requirements and ingredient labels in one query. A detail read fetches the same recipe data and loads steps within its read-only transaction. Keeping steps out of the list avoids loading instructions for every recipe and avoids joining both ordered collections in one result.
 - Flyway owns the schema and runtime grants. The catalogue uses the existing runtime role with SELECT access. Open EntityManager in View stays disabled, so all mapping finishes before returning to the web layer.
@@ -47,7 +47,7 @@ classDiagram
     class RecipeStepRow {
         <<embeddable>>
     }
-    class RecipeIngredientRow {
+    class IngredientReferenceEntity {
         <<JPA entity>>
     }
     class PantryOwnership {
@@ -75,7 +75,7 @@ classDiagram
     RecipeJpaRepository --> RecipeEntity
     RecipeEntity *-- RecipeRequirementRow
     RecipeEntity *-- RecipeStepRow
-    RecipeRequirementRow --> RecipeIngredientRow
+    RecipeRequirementRow --> IngredientReferenceEntity
     RecipePersistenceMapper ..> RecipeEntity : reads
     RecipePersistenceMapper ..> Recipe : constructs
 ```

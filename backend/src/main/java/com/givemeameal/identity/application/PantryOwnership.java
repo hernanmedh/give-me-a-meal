@@ -4,8 +4,9 @@ import java.util.UUID;
 import java.util.Optional;
 
 public interface PantryOwnership {
-    UUID findOrCreateOwner(AuthenticatedActor actor);
-    UUID findOrCreatePantry(UUID ownerId);
-    Optional<UUID> findPantry(AuthenticatedActor actor);
+    default Optional<UUID> findPantry(AuthenticatedActor actor) {
+        return findOwnedPantry(actor).map(PantryProvisioning.OwnedPantry::pantryId);
+    }
+
     Optional<PantryProvisioning.OwnedPantry> findOwnedPantry(AuthenticatedActor actor);
 }

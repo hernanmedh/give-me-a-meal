@@ -2,6 +2,7 @@ package com.givemeameal.pantry.adapter.persistence;
 
 import com.givemeameal.pantry.application.StockStore;
 import com.givemeameal.pantry.domain.Quantity;
+import com.givemeameal.pantry.domain.StockAdjustment;
 import com.givemeameal.pantry.domain.StockEntry;
 import com.givemeameal.pantry.domain.StockEntry.Key;
 import com.givemeameal.pantry.domain.StockEntry.Location;
@@ -16,11 +17,13 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.ObjectMapper;
 
 @Repository
+@RequiredArgsConstructor
 class PostgresStockStore implements StockStore {
     private static final String SELECT = """
             SELECT s.id, s.ingredient_id, i.display_name, s.unit, s.location, s.expiry_date,
@@ -31,10 +34,9 @@ class PostgresStockStore implements StockStore {
     private final JdbcClient jdbc;
     private final ObjectMapper json;
 
-    PostgresStockStore(JdbcClient jdbc, ObjectMapper json) {
-        this.jdbc = jdbc;
-        this.json = json;
-    }
+    private final PantryStockJpaRepository cookingStock;
+    private final PantryStockPersistenceMapper stockMapper;
+    private final CookingInventoryEventJpaRepository cookingEvents;
 
     @Override
     public Optional<StockEntry> findMatch(UUID pantryId, Key key) {
@@ -223,29 +225,16 @@ class PostgresStockStore implements StockStore {
     @Override
     public List<StockEntry> cookingEntries(UUID pantryId, List<UUID> ingredientIds, LocalDate today) {
         if (ingredientIds.isEmpty()) return List.of();
-        return jdbc.sql(SELECT + """
-                AND s.quantity > 0 AND s.ingredient_id IN (:ingredients)
-                AND (s.expiry_date IS NULL OR s.expiry_date >= :today)
-                """).param("pantryId", pantryId).param("ingredients", ingredientIds)
-                .param("today", today).query(PostgresStockStore::row).list();
+        return stockMapper.toEntries(cookingStock.findEligibleForCooking(pantryId, ingredientIds, today));
     }
 
     @Override
     public UUID appendCookingChange(UUID pantryId, UUID actorId, UUID actionId, UUID recipeId, String recipeTitle,
-                                    com.givemeameal.pantry.domain.StockAdjustment.Change change, Instant occurredAt) {
-        var eventId = UUID.randomUUID();
-        jdbc.sql("""
-                INSERT INTO pantry_inventory_event (pantry_id, id, original_stock_id, operation_group_id, action,
-                    actor_id, source, occurred_at, before_snapshot, after_snapshot, quantity_delta, delta_unit,
-                    recipe_id, recipe_title)
-                VALUES (:pantry, :id, :stock, :group, 'CONSUME', :actor, 'RECIPE_COOKING', :time,
-                    CAST(:before AS jsonb), CAST(:after AS jsonb), :delta, :unit, :recipe, :title)
-                """).param("pantry", pantryId).param("id", eventId).param("stock", change.after().id())
-                .param("group", actionId).param("actor", actorId).param("time", occurredAt.atOffset(ZoneOffset.UTC))
-                .param("before", snapshot(change.before())).param("after", snapshot(change.after()))
-                .param("delta", change.delta()).param("unit", change.after().key().unit().name())
-                .param("recipe", recipeId).param("title", recipeTitle).update();
-        return eventId;
+                                    StockAdjustment.Change change, Instant occurredAt) {
+        var after = change.after();
+        var event = new CookingInventoryEventEntity(pantryId, after.id(), actionId, actorId, occurredAt,
+                snapshot(change.before()), snapshot(after), change.delta(), after.key().unit().name(), recipeId, recipeTitle);
+        return cookingEvents.save(event).getId();
     }
 
     private record Snapshot(UUID id, UUID ingredientId, String ingredientName, String quantity,

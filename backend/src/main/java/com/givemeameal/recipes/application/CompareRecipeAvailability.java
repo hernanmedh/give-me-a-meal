@@ -29,7 +29,7 @@ public class CompareRecipeAvailability {
         var ids = recipe.ingredients().stream().map(Recipe.Requirement::ingredientId).toList();
         try {
             var pantry = ownership.findPantry(actor);
-            return new Comparison(pantry.orElse(null), RecipeAvailability.compare(recipe.ingredients(),
+            return new Comparison(pantry.orElse(null), ReviewedRecipe.from(recipe).version(), RecipeAvailability.compare(recipe.ingredients(),
                     pantry.map(id -> amounts(id, ids)).orElseGet(List::of)));
         } catch (DataAccessException | TransactionException error) {
             throw new PantryUnavailable(error);
@@ -50,7 +50,7 @@ public class CompareRecipeAvailability {
                 row.ingredientId(), row.unit(), row.quantity())).toList();
     }
 
-    public record Comparison(UUID pantryScope, List<RecipeAvailability.Item> items) {}
+    public record Comparison(UUID pantryScope, String recipeVersion, List<RecipeAvailability.Item> items) {}
 
     public static final class PantryUnavailable extends RuntimeException {
         PantryUnavailable(RuntimeException cause) { super(cause); }

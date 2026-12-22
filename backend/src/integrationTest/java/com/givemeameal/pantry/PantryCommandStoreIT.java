@@ -1,6 +1,6 @@
 package com.givemeameal.pantry;
 
-import com.givemeameal.identity.adapter.persistence.PostgresPantryOwnership;
+import com.givemeameal.identity.adapter.persistence.PostgresPantryProvisioning;
 import com.givemeameal.identity.application.AuthenticatedActor;
 import com.givemeameal.identity.application.PantryProvisioning;
 import com.givemeameal.pantry.adapter.persistence.PostgresPantryCommandStore;
@@ -28,7 +28,7 @@ class PantryCommandStoreIT {
             Flyway.configure().dataSource(dataSource).load().migrate();
             var jdbc = JdbcClient.create(dataSource);
             var transactionManager = new DataSourceTransactionManager(dataSource);
-            var provisioning = new PantryProvisioning(new PostgresPantryOwnership(jdbc));
+            var provisioning = new PantryProvisioning(new PostgresPantryProvisioning(jdbc));
             var pantry = new TransactionTemplate(transactionManager).execute(status ->
                     provisioning.provision(new AuthenticatedActor("https://issuer.example", "alice")));
             var executor = new PantryCommandExecutor(new PostgresPantryCommandStore(jdbc, transactionManager));

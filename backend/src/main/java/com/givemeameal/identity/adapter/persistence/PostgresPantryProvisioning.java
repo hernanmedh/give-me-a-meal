@@ -1,0 +1,39 @@
+package com.givemeameal.identity.adapter.persistence;
+
+import com.givemeameal.identity.application.AuthenticatedActor;
+import com.givemeameal.identity.application.PantryProvisioning;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+
+@Repository
+@RequiredArgsConstructor
+public class PostgresPantryProvisioning implements PantryProvisioning.Store {
+    private final JdbcClient jdbc;
+
+    @Override
+    public UUID findOrCreateOwner(AuthenticatedActor actor) {
+        jdbc.sql("""
+                INSERT INTO pantry_owner (id, issuer, subject) VALUES (:id, :issuer, :subject)
+                ON CONFLICT (issuer, subject) DO NOTHING
+                """)
+                .param("id", UUID.randomUUID()).param("issuer", actor.issuer()).param("subject", actor.subject()).update();
+
+        return jdbc.sql("SELECT id FROM pantry_owner WHERE issuer = :issuer AND subject = :subject")
+                .param("issuer", actor.issuer()).param("subject", actor.subject())
+                .query(UUID.class).single();
+    }
+
+    @Override
+    public UUID findOrCreatePantry(UUID ownerId) {
+        jdbc.sql("""
+                INSERT INTO pantry (id, owner_id) VALUES (:id, :ownerId)
+                ON CONFLICT (owner_id) DO NOTHING
+                """)
+                .param("id", UUID.randomUUID()).param("ownerId", ownerId).update();
+
+        return jdbc.sql("SELECT id FROM pantry WHERE owner_id = :ownerId")
+                .param("ownerId", ownerId).query(UUID.class).single();
+    }
+}
