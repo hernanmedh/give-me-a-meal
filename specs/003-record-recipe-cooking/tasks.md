@@ -70,7 +70,7 @@ description: "Implementation tasks for Record Recipe Cooking"
 
 ## Phase 5: Verification and handoff
 
-- [ ] T025 Run the full backend suite, 85% coverage gate, and Android checks. Open a draft PR from the feature branch to trigger hosted checks in `.github/workflows/ci.yml`, then record results and branch coverage findings against the tested commit in `specs/003-record-recipe-cooking/quickstart.md`.
+- [X] T025 Run the full backend suite, 85% coverage gate, and Android checks. Open a draft PR from the feature branch to trigger hosted checks in `.github/workflows/ci.yml`, then record results and branch coverage findings against the tested commit in `specs/003-record-recipe-cooking/quickstart.md`.
 - [ ] T026 Run the native Android and iOS walkthroughs and five-cook usability check. Record outcomes against SC-001–SC-004, capture the tap, deduction, history and recovery screens, and record any inapplicable layer or incomplete check in `specs/003-record-recipe-cooking/quickstart.md`.
 - [ ] T027 Recheck hosted CI against the PR head, mark the PR ready when the validation gates pass and hand it over for the maintainer's review using the evidence in `specs/003-record-recipe-cooking/quickstart.md`. Leave merging to the maintainer.
 

@@ -7,6 +7,8 @@ import com.givemeameal.network.PantryApiException
 import com.givemeameal.network.PantryProblem
 import com.givemeameal.network.RecipeAvailability
 import com.givemeameal.network.RecipeDetail
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -114,6 +116,27 @@ class CookingViewModelTest {
             assertNull(model.pending)
             assertEquals(saved.takeIf { code == "PANTRY_SCOPE_MISMATCH" }, store.load("endpoint", "pantry"))
         }
+    }
+
+    @Test
+    fun duplicateTapIsIgnoredAndDefinitiveRecipeChangeClearsTheIntent() = runTest {
+        val store = MemoryStore()
+        val started = CompletableDeferred<Unit>()
+        val released = CompletableDeferred<Unit>()
+        val model = CookingViewModel("endpoint", store, { "pantry" }) { id, key, request ->
+            assertEquals(detail.recipeVersion, request.recipeVersion)
+            started.complete(Unit)
+            released.await()
+            CookingResult("RECIPE_CHANGED", key, id, request.recipeVersion)
+        }
+        model.reconnect()
+        val firstTap = async { model.madeIt(detail, comparison) }
+        started.await()
+        assertFalse(model.madeIt(detail, comparison))
+        released.complete(Unit)
+        assertTrue(firstTap.await())
+        assertNull(store.load("endpoint", "pantry"))
+        assertEquals("This recipe changed. Refresh it before trying again.", model.message)
     }
 
     private val detail = RecipeDetail("recipe", "Chicken", 2, emptyList(), emptyList(), "version")
