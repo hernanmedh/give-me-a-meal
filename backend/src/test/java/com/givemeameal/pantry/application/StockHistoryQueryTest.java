@@ -39,6 +39,6 @@ class StockHistoryQueryTest {
 
     private Event event(long sequence) {
         return new Event(sequence, UUID.randomUUID(), requested, UUID.randomUUID(), "ADD", pantry,
-                "MANUAL", Instant.EPOCH, null, "{}", "1.000", "g", null);
+                "MANUAL", Instant.EPOCH, null, "{}", "1.000", "g", null, null, null);
     }
 }

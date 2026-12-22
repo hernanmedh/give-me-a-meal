@@ -26,7 +26,31 @@ class RecipePublicationIT {
                     INSERT INTO recipe (id, title, servings, source_reference)
                     VALUES (gen_random_uuid(), 'Unapproved fixture', 2, 'Synthetic fixture')
                     """).update();
+            Flyway.configure().dataSource(data).target("9").load().migrate();
+            jdbc.sql("""
+                    WITH owner AS (
+                        INSERT INTO pantry_owner (id, issuer, subject)
+                        VALUES (gen_random_uuid(), 'fixture', 'existing-owner') RETURNING id
+                    ), pantry AS (
+                        INSERT INTO pantry (id, owner_id)
+                        SELECT gen_random_uuid(), id FROM owner RETURNING id, owner_id
+                    ), stock AS (
+                        INSERT INTO pantry_stock (pantry_id, id, ingredient_id, unit, location, quantity, revision)
+                        SELECT pantry.id, gen_random_uuid(), ingredient.id, 'g', 'REFRIGERATOR', 500, 1
+                        FROM pantry CROSS JOIN ingredient WHERE normalized_name = 'chicken' AND ingredient.pantry_id IS NULL
+                        RETURNING pantry_id, id
+                    )
+                    INSERT INTO pantry_inventory_event (pantry_id, id, original_stock_id, operation_group_id,
+                        action, actor_id, source, occurred_at, after_snapshot)
+                    SELECT pantry.id, gen_random_uuid(), stock.id, gen_random_uuid(), 'ADD',
+                        pantry.owner_id, 'MANUAL', CURRENT_TIMESTAMP, '{}'::jsonb
+                    FROM pantry JOIN stock ON stock.pantry_id = pantry.id
+                    """).update();
             Flyway.configure().dataSource(data).load().migrate();
+            assertThat(jdbc.sql("""
+                    SELECT count(*) FROM pantry_inventory_event
+                    WHERE source = 'MANUAL' AND recipe_id IS NULL AND recipe_title IS NULL
+                    """).query(Long.class).single()).isEqualTo(1);
             assertThat(jdbc.sql("SELECT count(*) FROM ingredient").query(Long.class).single()).isEqualTo(priorIngredients);
             assertThat(jdbc.sql("SELECT count(*) FROM recipe").query(Long.class).single()).isGreaterThanOrEqualTo(5);
             assertThat(jdbc.sql("SELECT count(*) FROM recipe WHERE published").query(Long.class).single()).isEqualTo(5);

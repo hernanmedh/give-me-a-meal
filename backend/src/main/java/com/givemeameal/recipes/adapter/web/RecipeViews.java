@@ -1,6 +1,7 @@
 package com.givemeameal.recipes.adapter.web;
 
 import com.givemeameal.recipes.application.BrowseRecipes;
+import com.givemeameal.recipes.application.ReviewedRecipe;
 import com.givemeameal.recipes.domain.Recipe;
 import com.givemeameal.recipes.domain.RecipeAvailability;
 import java.util.List;
@@ -16,16 +17,18 @@ final class RecipeViews {
             return new SummaryView(recipe.id(), recipe.title(), recipe.servings(), item.canMake());
         }
     }
-    record DetailView(UUID id, String title, int servings, List<IngredientView> ingredients, List<Recipe.Step> steps) {
+    record DetailView(UUID id, String title, int servings, List<IngredientView> ingredients, List<Recipe.Step> steps,
+                      String recipeVersion) {
         static DetailView from(Recipe recipe) {
             var ingredients = recipe.ingredients().stream()
                     .map(item -> new IngredientView(item.ingredientId(), item.name(), item.quantity().toPlainString(), item.unit()))
                     .toList();
-            return new DetailView(recipe.id(), recipe.title(), recipe.servings(), ingredients, recipe.steps());
+            return new DetailView(recipe.id(), recipe.title(), recipe.servings(), ingredients, recipe.steps(),
+                    ReviewedRecipe.from(recipe).version());
         }
     }
     record IngredientView(UUID ingredientId, String name, String quantity, String unit) {}
-    record AvailabilityView(UUID recipeId, List<AvailabilityItemView> items) {}
+    record AvailabilityView(UUID recipeId, List<AvailabilityItemView> items, String recipeVersion, UUID pantryScope) {}
     record AvailabilityItemView(UUID ingredientId, RecipeAvailability.Status status, String requiredQuantity,
                                 String shortageQuantity, String unit, boolean otherUnitStockPresent) {
         static AvailabilityItemView from(RecipeAvailability.Item item) {

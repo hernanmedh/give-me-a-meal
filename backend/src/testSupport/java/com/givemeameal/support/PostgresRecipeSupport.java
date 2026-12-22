@@ -1,6 +1,7 @@
 package com.givemeameal.support;
 
 import java.util.UUID;
+import java.util.LinkedHashMap;
 
 public class PostgresRecipeSupport extends PostgresPantrySupport {
     public void hidePublishedRecipes() {
@@ -9,6 +10,14 @@ public class PostgresRecipeSupport extends PostgresPantrySupport {
 
     public Response recipe(String owner, String suffix) {
         return requestEndpoint(owner == null ? null : token(owner), "GET", "/v1/recipes" + suffix, null, UUID.randomUUID());
+    }
+
+    public Response cook(String owner, UUID recipe, UUID pantry, String version, UUID key, UUID confirmationOf) {
+        var body = new LinkedHashMap<String, Object>();
+        body.put("pantryScope", pantry);
+        body.put("recipeVersion", version);
+        body.put("confirmationOf", confirmationOf);
+        return requestEndpoint(token(owner), "POST", "/v1/recipes/" + recipe + "/cooking-actions", body, key);
     }
 
     public UUID publishedRecipe(String title) {

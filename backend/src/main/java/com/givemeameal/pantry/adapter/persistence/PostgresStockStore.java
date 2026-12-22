@@ -220,6 +220,34 @@ class PostgresStockStore implements StockStore {
                 entry.quantity().decimal(), key.unit(), key.location(), key.expiryDate()));
     }
 
+    @Override
+    public List<StockEntry> cookingEntries(UUID pantryId, List<UUID> ingredientIds, LocalDate today) {
+        if (ingredientIds.isEmpty()) return List.of();
+        return jdbc.sql(SELECT + """
+                AND s.quantity > 0 AND s.ingredient_id IN (:ingredients)
+                AND (s.expiry_date IS NULL OR s.expiry_date >= :today)
+                """).param("pantryId", pantryId).param("ingredients", ingredientIds)
+                .param("today", today).query(PostgresStockStore::row).list();
+    }
+
+    @Override
+    public UUID appendCookingChange(UUID pantryId, UUID actorId, UUID actionId, UUID recipeId, String recipeTitle,
+                                    com.givemeameal.pantry.domain.StockAdjustment.Change change, Instant occurredAt) {
+        var eventId = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO pantry_inventory_event (pantry_id, id, original_stock_id, operation_group_id, action,
+                    actor_id, source, occurred_at, before_snapshot, after_snapshot, quantity_delta, delta_unit,
+                    recipe_id, recipe_title)
+                VALUES (:pantry, :id, :stock, :group, 'CONSUME', :actor, 'RECIPE_COOKING', :time,
+                    CAST(:before AS jsonb), CAST(:after AS jsonb), :delta, :unit, :recipe, :title)
+                """).param("pantry", pantryId).param("id", eventId).param("stock", change.after().id())
+                .param("group", actionId).param("actor", actorId).param("time", occurredAt.atOffset(ZoneOffset.UTC))
+                .param("before", snapshot(change.before())).param("after", snapshot(change.after()))
+                .param("delta", change.delta()).param("unit", change.after().key().unit().name())
+                .param("recipe", recipeId).param("title", recipeTitle).update();
+        return eventId;
+    }
+
     private record Snapshot(UUID id, UUID ingredientId, String ingredientName, String quantity,
                             Unit unit, Location location, LocalDate expiryDate) {}
 

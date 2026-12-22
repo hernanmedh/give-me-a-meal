@@ -7,4 +7,5 @@ public interface PantryOwnership {
     UUID findOrCreateOwner(AuthenticatedActor actor);
     UUID findOrCreatePantry(UUID ownerId);
     Optional<UUID> findPantry(AuthenticatedActor actor);
+    Optional<PantryProvisioning.OwnedPantry> findOwnedPantry(AuthenticatedActor actor);
 }

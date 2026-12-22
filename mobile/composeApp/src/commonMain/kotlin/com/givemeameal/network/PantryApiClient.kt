@@ -46,7 +46,21 @@ class PantryApiClient(private val http: HttpClient, private val session: PantryS
     suspend fun recipe(id: String): RecipeDetail = recipeRead("/$id")
 
     suspend fun recipeAvailability(id: String): List<RecipeAvailabilityItem> =
-        recipeRead<RecipeAvailability>("/$id/availability").items
+        recipeComparison(id).items
+
+    suspend fun recipeComparison(id: String): RecipeAvailability = recipeRead("/$id/availability")
+
+    internal suspend fun pantryScope(): String? = http.get("${session.baseUrl}/scope") {
+        bearerAuth(session.accessToken)
+    }.read<PantryScope>().pantryScope
+
+    internal suspend fun recordCooking(id: String, key: String, request: CookingRequest): CookingResult =
+        http.post("${session.recipeUrl}/$id/cooking-actions") {
+            bearerAuth(session.accessToken)
+            contentType(ContentType.Application.Json)
+            header("Idempotency-Key", key)
+            setBody(request)
+        }.read()
 
     private suspend inline fun <reified T> recipeRead(suffix: String): T =
         http.get("${session.recipeUrl}$suffix") {
@@ -225,7 +239,10 @@ data class InventoryEvent(
     val after: StockSnapshot,
     val quantityDelta: String? = null,
     val deltaUnit: String? = null,
-    val merge: MergeParticipants? = null
+    val merge: MergeParticipants? = null,
+    val operationGroupId: String? = null,
+    val recipeId: String? = null,
+    val recipeTitle: String? = null
 )
 
 @Serializable

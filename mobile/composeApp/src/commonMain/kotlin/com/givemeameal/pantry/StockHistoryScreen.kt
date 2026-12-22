@@ -58,7 +58,8 @@ fun StockHistoryScreen(api: PantryApiClient, stockId: String?, back: () -> Unit)
             event.before?.let { Text("Before: ${it.ingredientName}, ${it.quantity} ${it.unit}") }
             Text("After: ${event.after.ingredientName}, ${event.after.quantity} ${event.after.unit}")
             event.quantityDelta?.let { Text("Change: $it ${event.deltaUnit.orEmpty()}") }
-            Text("${event.source} · ${event.occurredAt}")
+            Text(event.recipeTitle?.let { "Cooked $it · ${event.occurredAt}" }
+                ?: "${event.source} · ${event.occurredAt}")
             Text("Actor: ${event.actorId}")
             Text("Entry: ${event.originalStockId}")
             event.merge?.let { Text("Merged ${it.sourceId} into ${it.resultId}") }

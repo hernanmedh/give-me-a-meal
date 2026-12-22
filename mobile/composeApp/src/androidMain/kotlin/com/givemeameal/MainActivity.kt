@@ -5,11 +5,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import com.givemeameal.network.AndroidTokenStore
 import com.givemeameal.network.PantrySession
+import com.givemeameal.recipes.AndroidPendingCookingActionStore
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val tokens = AndroidTokenStore(this)
+        val cooking = AndroidPendingCookingActionStore(this)
         val allowDemo = resources.getBoolean(R.bool.pantry_developer_connection)
         val demoToken = resources.getString(R.string.pantry_demo_access_token)
         val session = tokens.load()?.session() ?: if (allowDemo && demoToken.isNotBlank()) {
@@ -17,6 +19,6 @@ class MainActivity : ComponentActivity() {
         } else null
         setContent { PantryApp(initialSession = session,
             allowDeveloperConnection = allowDemo,
-            onDisconnect = tokens::clear) }
+            cookingStore = cooking, onDisconnect = tokens::clear) }
     }
 }
