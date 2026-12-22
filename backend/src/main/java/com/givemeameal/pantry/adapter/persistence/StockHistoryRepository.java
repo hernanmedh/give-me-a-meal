@@ -79,7 +79,8 @@ class StockHistoryRepository implements StockHistoryQuery.Store {
                                     rs.getObject("actor_id", UUID.class), rs.getString("source"),
                                     rs.getObject("occurred_at", OffsetDateTime.class).toInstant(),
                                     rs.getString("before_snapshot"), rs.getString("after_snapshot"),
-                                    rs.getString("quantity_delta"), rs.getString("delta_unit"), merge));
+                                    rs.getString("quantity_delta"), rs.getString("delta_unit"), merge,
+                                    rs.getObject("recipe_id", UUID.class), rs.getString("recipe_title")));
                         }
                     } while (rs.next());
                     return new Rows(root, lineageVersion, watermark, events);

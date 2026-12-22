@@ -1,6 +1,6 @@
 package com.givemeameal.acceptance;
 
-import com.givemeameal.identity.adapter.persistence.PostgresPantryOwnership;
+import com.givemeameal.identity.adapter.persistence.PostgresPantryProvisioning;
 import com.givemeameal.identity.application.AuthenticatedActor;
 import com.givemeameal.identity.application.PantryProvisioning;
 import com.givemeameal.identity.application.PantryProvisioning.OwnedPantry;
@@ -31,7 +31,7 @@ public class PantryOwnershipSteps {
         var dataSource = new DriverManagerDataSource(
                 postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
         Flyway.configure().dataSource(dataSource).load().migrate();
-        provisioning = new PantryProvisioning(new PostgresPantryOwnership(JdbcClient.create(dataSource)));
+        provisioning = new PantryProvisioning(new PostgresPantryProvisioning(JdbcClient.create(dataSource)));
         transactions = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
     }
 

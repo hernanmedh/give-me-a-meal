@@ -67,7 +67,7 @@ public class StockHistoryController {
         return new EventView(event.eventId(), event.originalStockId(), event.operationGroupId(), event.action(),
                 event.actorId(), event.source(), event.occurredAt(),
                 event.before() == null ? null : json.readTree(event.before()), json.readTree(event.after()),
-                event.quantityDelta(), event.deltaUnit(), event.merge());
+                event.quantityDelta(), event.deltaUnit(), event.merge(), event.recipeId(), event.recipeTitle());
     }
 
     private static String encode(String scope, Cursor cursor) {
@@ -128,5 +128,6 @@ public class StockHistoryController {
     public record HistoryResponse(UUID resolvedStockId, List<EventView> items, String nextCursor) {}
     public record EventView(UUID eventId, UUID originalStockId, UUID operationGroupId, String action,
                             UUID actorId, String source, Instant occurredAt, JsonNode before, JsonNode after,
-                            String quantityDelta, String deltaUnit, StockHistoryQuery.Merge merge) {}
+                            String quantityDelta, String deltaUnit, StockHistoryQuery.Merge merge,
+                            UUID recipeId, String recipeTitle) {}
 }

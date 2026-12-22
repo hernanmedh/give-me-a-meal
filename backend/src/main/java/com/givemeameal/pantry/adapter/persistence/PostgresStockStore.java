@@ -2,6 +2,7 @@ package com.givemeameal.pantry.adapter.persistence;
 
 import com.givemeameal.pantry.application.StockStore;
 import com.givemeameal.pantry.domain.Quantity;
+import com.givemeameal.pantry.domain.StockAdjustment;
 import com.givemeameal.pantry.domain.StockEntry;
 import com.givemeameal.pantry.domain.StockEntry.Key;
 import com.givemeameal.pantry.domain.StockEntry.Location;
@@ -16,11 +17,13 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.ObjectMapper;
 
 @Repository
+@RequiredArgsConstructor
 class PostgresStockStore implements StockStore {
     private static final String SELECT = """
             SELECT s.id, s.ingredient_id, i.display_name, s.unit, s.location, s.expiry_date,
@@ -31,10 +34,9 @@ class PostgresStockStore implements StockStore {
     private final JdbcClient jdbc;
     private final ObjectMapper json;
 
-    PostgresStockStore(JdbcClient jdbc, ObjectMapper json) {
-        this.jdbc = jdbc;
-        this.json = json;
-    }
+    private final PantryStockJpaRepository cookingStock;
+    private final PantryStockPersistenceMapper stockMapper;
+    private final CookingInventoryEventJpaRepository cookingEvents;
 
     @Override
     public Optional<StockEntry> findMatch(UUID pantryId, Key key) {
@@ -218,6 +220,21 @@ class PostgresStockStore implements StockStore {
         var key = entry.key();
         return json.writeValueAsString(new Snapshot(entry.id(), key.ingredientId(), entry.ingredientName(),
                 entry.quantity().decimal(), key.unit(), key.location(), key.expiryDate()));
+    }
+
+    @Override
+    public List<StockEntry> cookingEntries(UUID pantryId, List<UUID> ingredientIds, LocalDate today) {
+        if (ingredientIds.isEmpty()) return List.of();
+        return stockMapper.toEntries(cookingStock.findEligibleForCooking(pantryId, ingredientIds, today));
+    }
+
+    @Override
+    public UUID appendCookingChange(UUID pantryId, UUID actorId, UUID actionId, UUID recipeId, String recipeTitle,
+                                    StockAdjustment.Change change, Instant occurredAt) {
+        var after = change.after();
+        var event = new CookingInventoryEventEntity(pantryId, after.id(), actionId, actorId, occurredAt,
+                snapshot(change.before()), snapshot(after), change.delta(), after.key().unit().name(), recipeId, recipeTitle);
+        return cookingEvents.save(event).getId();
     }
 
     private record Snapshot(UUID id, UUID ingredientId, String ingredientName, String quantity,

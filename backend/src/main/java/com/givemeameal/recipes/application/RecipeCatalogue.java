@@ -8,6 +8,7 @@ import java.util.UUID;
 public interface RecipeCatalogue {
     List<Candidate> listPublished();
     Optional<Recipe> findPublished(UUID id);
+    Optional<ReviewedRecipe> findReviewed(UUID id);
 
     record Candidate(Recipe.Summary summary, List<Recipe.Requirement> requirements) {
         public Candidate {

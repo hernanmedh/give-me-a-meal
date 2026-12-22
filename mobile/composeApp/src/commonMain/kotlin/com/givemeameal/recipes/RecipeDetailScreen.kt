@@ -22,7 +22,8 @@ internal fun RecipeDetailScreen(
     comparison: RecipeLoad<List<RecipeAvailabilityItem>>,
     back: () -> Unit,
     retryDetail: () -> Unit,
-    retryComparison: () -> Unit
+    retryComparison: () -> Unit,
+    cookingControls: @Composable (RecipeDetail) -> Unit = {}
 ) {
     LazyColumn(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { TextButton(onClick = back) { Text("Back to recipes") } }
@@ -34,6 +35,7 @@ internal fun RecipeDetailScreen(
                 item {
                     Text(recipe.title, style = MaterialTheme.typography.headlineMedium)
                     Text("Serves ${recipe.servings}")
+                    cookingControls(recipe)
                 }
                 item { Text("Ingredients", style = MaterialTheme.typography.titleLarge) }
                 val coverage = when (comparison) {

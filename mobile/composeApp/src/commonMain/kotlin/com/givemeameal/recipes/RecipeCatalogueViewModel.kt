@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.givemeameal.network.RecipeAvailabilityItem
+import com.givemeameal.network.RecipeAvailability
 import com.givemeameal.network.RecipeDetail
 import com.givemeameal.network.RecipeSummary
 import kotlinx.coroutines.CancellationException
@@ -17,7 +18,8 @@ internal sealed interface RecipeLoad<out T> {
 internal class RecipeCatalogueViewModel(
     private val list: suspend () -> List<RecipeSummary>,
     private val recipeDetail: suspend (String) -> RecipeDetail,
-    private val availability: suspend (String) -> List<RecipeAvailabilityItem>
+    private val availability: suspend (String) -> List<RecipeAvailabilityItem>,
+    private val reviewedAvailability: (suspend (String) -> RecipeAvailability)? = null
 ) {
     var selectedId by mutableStateOf<String?>(null)
         private set
@@ -27,6 +29,8 @@ internal class RecipeCatalogueViewModel(
         private set
     var comparison by mutableStateOf<RecipeLoad<List<RecipeAvailabilityItem>>>(RecipeLoad.Loading)
         private set
+    var review by mutableStateOf<RecipeAvailability?>(null)
+        private set
     private var selection = 0
 
     fun select(id: String?) {
@@ -34,6 +38,7 @@ internal class RecipeCatalogueViewModel(
         selectedId = id
         detail = RecipeLoad.Loading
         comparison = RecipeLoad.Loading
+        review = null
     }
 
     suspend fun loadCatalogue() {
@@ -53,8 +58,22 @@ internal class RecipeCatalogueViewModel(
         if (selectedId != id) return
         val current = selection
         comparison = RecipeLoad.Loading
-        val response = load { availability(id) }
-        if (selection == current) comparison = response
+        review = null
+        val response = load { reviewedAvailability?.invoke(id) ?: RecipeAvailability(id, availability(id)) }
+        if (selection != current) return
+        comparison = when (response) {
+            is RecipeLoad.Ready -> {
+                review = response.value
+                RecipeLoad.Ready(response.value.items)
+            }
+            RecipeLoad.Failed -> RecipeLoad.Failed
+            RecipeLoad.Loading -> RecipeLoad.Loading
+        }
+    }
+
+    fun invalidateComparison() {
+        review = null
+        comparison = RecipeLoad.Loading
     }
 
     private suspend fun <T> load(request: suspend () -> T): RecipeLoad<T> = try {

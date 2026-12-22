@@ -36,7 +36,8 @@ public class StockHistoryQuery {
     public record Page(UUID rootId, List<Event> items, Cursor next) {}
     public record Event(long sequence, UUID eventId, UUID originalStockId, UUID operationGroupId,
                         String action, UUID actorId, String source, Instant occurredAt,
-                        String before, String after, String quantityDelta, String deltaUnit, Merge merge) {}
+                        String before, String after, String quantityDelta, String deltaUnit, Merge merge,
+                        UUID recipeId, String recipeTitle) {}
     public record Merge(UUID sourceId, UUID targetId, UUID resultId) {}
     public static final class HistoryChanged extends RuntimeException {}
 }

@@ -6,6 +6,7 @@ import com.givemeameal.pantry.domain.StockAdjustment.Change;
 import com.givemeameal.pantry.domain.StockEntry.Key;
 import com.givemeameal.pantry.domain.StockEntry.Location;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Optional;
@@ -32,4 +33,7 @@ public interface StockStore {
                               UUID itemId, Change change, Instant occurredAt);
 
     ZoneId pantryZone(UUID pantryId);
+    List<StockEntry> cookingEntries(UUID pantryId, List<UUID> ingredientIds, LocalDate today);
+    UUID appendCookingChange(UUID pantryId, UUID actorId, UUID actionId, UUID recipeId, String recipeTitle,
+                             Change change, Instant occurredAt);
 }
